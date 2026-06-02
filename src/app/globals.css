@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-body);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #050816;
+  font-size: clamp(16px, 0.22vw + 15px, 18px);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  font-size: 1.5rem;
+  line-height: 1.6;
+}
+
+a {
+  text-decoration: none;
+}
+
+.resq-shell {
+  width: min(100%, 108rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 2.2vw, 2.75rem);
+}
+
+::selection {
+  background: rgba(34, 211, 238, 0.35);
+  color: #f8fafc;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 18s linear infinite;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.35s ease-in-out;
+}
+
+@keyframes floatSlow {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.auth-bg {
+  background: radial-gradient(
+      900px circle at 10% 10%,
+      rgba(59, 130, 246, 0.22),
+      transparent 55%
+    ),
+    radial-gradient(
+      900px circle at 90% 20%,
+      rgba(249, 115, 22, 0.22),
+      transparent 55%
+    ),
+    radial-gradient(
+      900px circle at 50% 100%,
+      rgba(147, 51, 234, 0.18),
+      transparent 60%
+    ),
+    linear-gradient(120deg, #0b1220, #0b1220);
+}
+
+.auth-blob {
+  filter: blur(40px);
+  opacity: 0.55;
+  animation: floatSlow 9s ease-in-out infinite;
+}
+
+.auth-card {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 24px 80px rgba(2, 6, 23, 0.25),
+    0 10px 30px rgba(2, 6, 23, 0.12);
+  backdrop-filter: blur(14px);
+}
+
+.auth-gradient-border {
+  background: linear-gradient(120deg, rgba(37, 99, 235, 0.35), rgba(249, 115, 22, 0.35), rgba(147, 51, 234, 0.35));
+  background-size: 200% 200%;
+  animation: gradientShift 9s ease infinite;
+}

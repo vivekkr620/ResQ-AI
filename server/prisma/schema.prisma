@@ -1,0 +1,396 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  citizen
+  rescuer
+  admin
+}
+
+enum IncidentSeverity {
+  low
+  medium
+  high
+  critical
+}
+
+enum IncidentStatus {
+  reported
+  verified
+  in_progress
+  resolved
+  cancelled
+}
+
+enum MissionStatus {
+  assigned
+  en_route
+  on_site
+  completed
+  cancelled
+}
+
+enum AlertType {
+  incident
+  weather
+  evacuation
+  general
+}
+
+enum MediaType {
+  image
+  video
+  frame
+}
+
+enum PredictionTask {
+  disaster_type
+  severity
+  victim_detection
+  infrastructure_damage
+  risk_assessment
+}
+
+enum PipelineRunStage {
+  queued
+  processing_media
+  running_models
+  analyzing_severity
+  generating_recommendations
+  completed
+  failed
+}
+
+enum OtpPurpose {
+  verify_email
+  login
+  password_reset
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String?
+  email        String      @unique
+  phone        String?
+  passwordHash String
+  role         UserRole    @default(citizen)
+  isVerified   Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  incidents    Incident[]  @relation("IncidentReporter")
+  teams        RescueTeamMember[]
+  locations    RescuerLocation[]
+  missions     RescueMission[] @relation("MissionAssignee")
+  verificationTokens VerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  emailOtps    EmailOtp[]
+}
+
+model Incident {
+  id            String           @id @default(cuid())
+  title         String
+  description   String?
+  severity      IncidentSeverity @default(medium)
+  status        IncidentStatus   @default(reported)
+
+  latitude      Float
+  longitude     Float
+  address       String?
+
+  images        IncidentImage[]
+  media         UploadedMedia[]
+  analyses      AIAnalysis[]
+  predictions   DisasterPrediction[]
+  victimSignals VictimDetection[]
+  alerts        Alert[]
+  emergencyAlerts EmergencyAlert[]
+  missions      RescueMission[]
+  pipelineRuns  PipelineRun[]
+
+  reporterId    String
+  reporter      User             @relation("IncidentReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  // Offline-sync readiness
+  clientRef     String?          @unique
+  lastClientAt  DateTime?
+
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([severity, status])
+  @@index([latitude, longitude])
+}
+
+model IncidentImage {
+  id         String   @id @default(cuid())
+  url        String
+  publicId   String?
+  mimeType   String?
+
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  createdAt  DateTime @default(now())
+}
+
+model UploadedMedia {
+  id          String    @id @default(cuid())
+  type        MediaType
+  url         String
+  publicId    String?
+  mimeType    String?
+  sizeBytes   Int?
+  width       Int?
+  height      Int?
+  durationMs  Int?
+
+  // For frames extracted from a parent video
+  parentMediaId String?
+  parentMedia   UploadedMedia? @relation("MediaParent", fields: [parentMediaId], references: [id], onDelete: SetNull)
+  frames        UploadedMedia[] @relation("MediaParent")
+  frameIndex    Int?
+  frameTimestampMs Int?
+
+  predictions  DisasterPrediction[]
+  victimDetections VictimDetection[]
+  pipelineRuns PipelineRun[]
+
+  incidentId  String
+  incident    Incident  @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime  @default(now())
+
+  @@index([incidentId, type])
+  @@index([parentMediaId])
+}
+
+model RescueTeam {
+  id          String             @id @default(cuid())
+  name        String
+  description String?
+  active      Boolean            @default(true)
+
+  members     RescueTeamMember[]
+  missions    RescueMission[]
+
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model RescueTeamMember {
+  id        String    @id @default(cuid())
+  teamId    String
+  userId    String
+  isLead    Boolean   @default(false)
+
+  team      RescueTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime  @default(now())
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model Alert {
+  id          String    @id @default(cuid())
+  type        AlertType @default(incident)
+  title       String
+  message     String
+
+  incidentId  String?
+  incident    Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime  @default(now())
+}
+
+model EmergencyAlert {
+  id          String   @id @default(cuid())
+  title       String
+  message     String
+  severity    IncidentSeverity?
+  priorityScore Int?
+  payloadJson Json?
+
+  // SOS specific fields
+  latitude    Float?
+  longitude   Float?
+  accuracy    Float?
+  deviceInfo  String?
+  ipAddress   String?
+  mapsLink    String?
+  emailStatus String?   @default("pending") // pending, sent, failed
+  sentAt      DateTime?
+
+  incidentId  String?
+  incident    Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime @default(now())
+
+  @@index([incidentId])
+  @@index([createdAt])
+  @@index([emailStatus])
+}
+
+model RescueMission {
+  id           String        @id @default(cuid())
+  status       MissionStatus @default(assigned)
+  notes        String?
+
+  incidentId   String
+  incident     Incident      @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  teamId       String?
+  team         RescueTeam?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  assigneeId   String?
+  assignee     User?         @relation("MissionAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([status])
+  @@index([incidentId])
+}
+
+model AIAnalysis {
+  id          String   @id @default(cuid())
+  provider    String?
+  kind        String   // e.g. "image_analysis" | "rescue_plan"
+  inputRef    String?  // e.g. image URL / incident id
+  outputJson  Json
+  confidence  Float?
+
+  incidentId  String?
+  incident    Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime @default(now())
+
+  @@index([kind])
+  @@index([incidentId])
+}
+
+model DisasterPrediction {
+  id            String         @id @default(cuid())
+  task          PredictionTask
+  modelKey       String
+  provider       String?
+  inputMediaId   String?
+  inputMedia     UploadedMedia? @relation(fields: [inputMediaId], references: [id], onDelete: SetNull)
+  resultJson     Json
+  confidence     Float?
+  severityScore  Int?
+  modelVersion   String?
+  source         String?
+
+  incidentId     String
+  incident       Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime @default(now())
+
+  @@index([incidentId, task])
+  @@index([inputMediaId])
+  @@index([createdAt])
+}
+
+model PipelineRun {
+  id            String            @id @default(cuid())
+  incidentId    String
+  incident      Incident          @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  mediaId       String?
+  media         UploadedMedia?    @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  stage         PipelineRunStage  @default(queued)
+  status        String            @default("running")
+  errorMessage  String?
+  startedAt     DateTime          @default(now())
+  completedAt   DateTime?
+  metadataJson  Json?
+
+  @@index([incidentId, startedAt])
+  @@index([mediaId])
+}
+
+model VictimDetection {
+  id             String        @id @default(cuid())
+  victimsDetected Boolean      @default(false)
+  victimCount     Int?
+  injuredCount    Int?
+  trappedCount    Int?
+  crowdDetected   Boolean?
+  confidence      Float?
+  boxesJson       Json?
+
+  incidentId      String
+  incident        Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  inputMediaId    String?
+  inputMedia      UploadedMedia? @relation(fields: [inputMediaId], references: [id], onDelete: SetNull)
+
+  createdAt       DateTime @default(now())
+
+  @@index([incidentId])
+  @@index([inputMediaId])
+  @@index([createdAt])
+}
+
+model RescuerLocation {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  latitude   Float
+  longitude  Float
+  heading    Float?
+  speed      Float?
+
+  accuracy   Float?
+  recordedAt DateTime @default(now())
+
+  @@index([userId, recordedAt])
+  @@index([latitude, longitude])
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailOtp {
+  id         String     @id @default(cuid())
+  email      String
+  codeHash   String
+  purpose    OtpPurpose
+  expiresAt  DateTime
+  consumedAt DateTime?
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime   @default(now())
+
+  @@index([email, purpose, expiresAt])
+  @@index([userId, purpose])
+  @@index([createdAt])
+}

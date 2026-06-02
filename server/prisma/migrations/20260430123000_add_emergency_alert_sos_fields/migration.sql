@@ -1,0 +1,16 @@
+ALTER TABLE "EmergencyAlert"
+ADD COLUMN IF NOT EXISTS "latitude" DOUBLE PRECISION,
+ADD COLUMN IF NOT EXISTS "longitude" DOUBLE PRECISION,
+ADD COLUMN IF NOT EXISTS "accuracy" DOUBLE PRECISION,
+ADD COLUMN IF NOT EXISTS "deviceInfo" TEXT,
+ADD COLUMN IF NOT EXISTS "ipAddress" TEXT,
+ADD COLUMN IF NOT EXISTS "mapsLink" TEXT,
+ADD COLUMN IF NOT EXISTS "emailStatus" TEXT DEFAULT 'pending',
+ADD COLUMN IF NOT EXISTS "sentAt" TIMESTAMP(3);
+
+UPDATE "EmergencyAlert"
+SET "emailStatus" = 'pending'
+WHERE "emailStatus" IS NULL;
+
+CREATE INDEX IF NOT EXISTS "EmergencyAlert_emailStatus_idx"
+ON "EmergencyAlert"("emailStatus");

@@ -1,0 +1,20 @@
+reviews:
+  auto_review: true
+  review_status: true
+  request_changes_workflow: true
+
+chat:
+  auto_reply: true
+
+knowledge:
+  path_filters:
+    - "app/**"
+    - "components/**"
+    - "lib/**"
+    - "api/**"
+
+analysis:
+  security: true
+  performance: true
+  maintainability: true
+  architecture: true

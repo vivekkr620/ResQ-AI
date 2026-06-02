@@ -1,0 +1,205 @@
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  overflow-x: hidden;
+  background:
+    radial-gradient(circle at top, rgba(14, 165, 233, 0.12), transparent 28%),
+    radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.14), transparent 24%),
+    linear-gradient(180deg, #050816 0%, #040712 55%, #03040a 100%);
+}
+
+.font-heading {
+  font-family: var(--font-heading), sans-serif;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.72);
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.8), rgba(59, 130, 246, 0.8));
+}
+
+.leaflet-container {
+  z-index: 0;
+  background: #020617;
+  border-radius: 24px;
+  font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper {
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 18px;
+  background: rgba(2, 6, 23, 0.96);
+  color: #e2e8f0;
+  box-shadow: 0 18px 45px rgba(2, 6, 23, 0.45);
+}
+
+.leaflet-popup-content {
+  margin: 14px 16px;
+  min-width: 180px;
+}
+
+.leaflet-popup-tip {
+  background: rgba(2, 6, 23, 0.96);
+}
+
+.leaflet-control-zoom {
+  border: none !important;
+}
+
+.leaflet-control-zoom a {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(2, 6, 23, 0.85) !important;
+  color: white !important;
+  backdrop-filter: blur(20px);
+}
+
+.leaflet-control-zoom a:hover {
+  background: rgba(15, 23, 42, 0.98) !important;
+}
+
+.resq-marker-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.resq-marker {
+  position: relative;
+  display: block;
+  height: 20px;
+  width: 20px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+}
+
+.resq-marker::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px;
+  opacity: 0.45;
+  animation: pulse-alert 2.2s infinite;
+}
+
+.critical-marker {
+  background: linear-gradient(135deg, #fb7185, #ef4444);
+  box-shadow: 0 0 28px rgba(248, 113, 113, 0.85);
+}
+
+.critical-marker::after {
+  background: rgba(248, 113, 113, 0.4);
+}
+
+.high-marker {
+  background: linear-gradient(135deg, #fb923c, #f97316);
+  box-shadow: 0 0 24px rgba(249, 115, 22, 0.8);
+}
+
+.high-marker::after {
+  background: rgba(249, 115, 22, 0.34);
+}
+
+.moderate-marker {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.78);
+}
+
+.moderate-marker::after {
+  background: rgba(56, 189, 248, 0.3);
+}
+
+.resolved-marker {
+  background: linear-gradient(135deg, #4ade80, #10b981);
+  box-shadow: 0 0 24px rgba(74, 222, 128, 0.75);
+}
+
+.resolved-marker::after {
+  background: rgba(74, 222, 128, 0.28);
+}
+
+.volunteer-marker {
+  height: 18px;
+  width: 18px;
+  background: linear-gradient(135deg, #5eead4, #22c55e);
+  box-shadow: 0 0 24px rgba(34, 197, 94, 0.8);
+}
+
+.volunteer-marker::after {
+  background: rgba(34, 197, 94, 0.26);
+}
+
+.cluster-marker {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  width: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+  backdrop-filter: blur(18px);
+}
+
+@keyframes pulse-alert {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.55;
+  }
+
+  70% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes ai-scan {
+  0% {
+    transform: translateY(-100%);
+  }
+
+  100% {
+    transform: translateY(180%);
+  }
+}
+
+.ai-scan::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(34, 211, 238, 0.04) 35%,
+    rgba(34, 211, 238, 0.18) 50%,
+    rgba(34, 211, 238, 0.04) 65%,
+    transparent 100%
+  );
+  animation: ai-scan 6s linear infinite;
+}
+
+@media (max-width: 1024px) {
+  .leaflet-container {
+    min-height: 420px;
+  }
+}
